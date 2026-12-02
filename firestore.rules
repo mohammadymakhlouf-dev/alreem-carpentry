@@ -48,7 +48,7 @@ service cloud.firestore {
 
     match /androidSubscriptions/{uid} {
       // A user can read their own subscription; the admin can inspect any UID.
-      allow get: if isOwner(uid) || isAdmin();
+      allow get: if isOwner(uid) || isAdmin();\n      // The administrator may list all subscription documents for the control panel.\n      allow list: if isAdmin();
 
       // Only the administrator may create or change subscription status.
       allow create, update: if isAdmin()
