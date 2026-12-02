@@ -9,7 +9,7 @@ service cloud.firestore {
     // administrator account in Firebase Authentication.
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid == 'DPiMPnUqoieZNBi3ef4OWc6pxlv2';
+        && request.auth.uid == 'DPiMPnUqoieZNBi3ef4OWc6pxIv2';
     }
 
     function validLedger() {
