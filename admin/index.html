@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173f39">
+<title>AlReem Admin | إدارة الاشتراكات</title>
+<style>
+:root{--green:#174b3e;--green2:#23745a;--gold:#c49b65;--ink:#18352e;--muted:#718078;--line:#e1e9e2;--bg:#f3f6f1;--red:#a64236}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Tahoma,Arial,sans-serif;min-height:100vh}
+header{background:linear-gradient(115deg,#143d35,#205c49);color:#fff;padding:23px max(20px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:45px;height:45px;border:1px solid #ffffff55;border-radius:13px;display:grid;place-items:center;color:#e6c99f;font-size:25px}.brand h1{font-size:20px;margin:0 0 5px}.brand p{margin:0;color:#c5d8ce;font-size:12px}
+main{max-width:1100px;margin:35px auto;padding:0 20px 60px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:25px;box-shadow:0 8px 28px #183c3010}
+.login{max-width:440px;margin:8vh auto}.eyebrow{font-size:11px;color:#8a9a8e;letter-spacing:1px}.title{font-size:25px;margin:8px 0}.sub{color:var(--muted);font-size:13px;line-height:1.9}
+label{display:block;font-size:13px;font-weight:bold;margin:17px 0 7px}input,select{width:100%;border:1px solid #d7e2d8;border-radius:10px;padding:13px 14px;font:inherit;background:#fbfcfa;color:var(--ink);min-height:47px}input:focus,select:focus{outline:2px solid #8ab59d;outline-offset:1px}
+button{border:0;border-radius:10px;padding:12px 17px;font:inherit;cursor:pointer;background:#edf3ed;color:var(--green);font-weight:bold;min-height:44px}button:disabled{opacity:.55;cursor:wait}.primary{background:var(--green2);color:white}.danger{background:#fff0ed;color:var(--red);border:1px solid #f1d5cf}.ghost{background:transparent;color:#d9e7de;border:1px solid #ffffff55}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.actions button{flex:1}
+.error,.success,.info{padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.8;margin-top:15px;display:none}.error{display:none;background:#fff0ed;color:#9b382e}.success{background:#eaf6ee;color:#216442}.info{display:block;background:#eef4ef;color:#5b7062}
+.hidden{display:none!important}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}.user{font-size:12px;color:#d8e7df}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.stat{background:#f7faf6;border:1px solid var(--line);padding:17px;border-radius:13px}.stat span{display:block;font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:20px;margin-top:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.field-note{font-size:11px;color:var(--muted);line-height:1.8;margin-top:6px}
+.status{display:inline-flex;padding:6px 11px;border-radius:30px;font-size:12px;font-weight:bold;background:#edf2ed;color:#52685a}.status.active{background:#e5f5eb;color:#23734a}.status.expired{background:#fff1e6;color:#9b5b27}.status.off{background:#fff0ed;color:#a64236}
+hr{border:0;border-top:1px solid var(--line);margin:23px 0}.section-title{font-size:17px;margin:0 0 6px}.small{font-size:12px;color:var(--muted);line-height:1.8}
+footer{text-align:center;color:#89968c;font-size:11px;margin-top:25px}
+@media(max-width:720px){header{padding:17px 18px}.brand h1{font-size:17px}main{margin:20px auto;padding:0 13px 35px}.panel{padding:19px}.grid,.stats{grid-template-columns:1fr}.toolbar{align-items:flex-start}.toolbar .ghost{padding:9px 12px}.title{font-size:22px}.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">ر</div><div><h1>AlReem Admin</h1><p>إدارة اشتراكات حسابي · منجرة الريم</p></div></div>
+ <div id="headerUser" class="user"></div>
+</header>
+<main>
+ <section id="loginPanel" class="panel login">
+  <div class="eyebrow">ADMINISTRATOR ACCESS</div><h2 class="title">تسجيل دخول المدير</h2>
+  <p class="sub">سجّل الدخول بحساب المدير المسجّل في Firebase. لا تستخدم حساب عميل عادي.</p>
+  <form id="loginForm">
+   <label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required>
+   <label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required>
+   <div class="actions"><button class="primary" id="loginBtn" type="submit">دخول لوحة الإدارة</button></div>
+  </form>
+  <div id="loginError" class="error"></div>
+ </section>
+
+ <section id="adminPanel" hidden>
+  <div class="toolbar"><div><div class="eyebrow">CONTROL CENTER</div><h2 class="title">إدارة الاشتراكات</h2><div class="small">ابحث باستخدام UID الخاص بالمستخدم، ثم افحص اشتراكه أو فعّله.</div></div><button class="ghost" id="logoutBtn">تسجيل الخروج</button></div>
+  <div class="stats">
+   <div class="stat"><span>المشروع المتصل</span><strong>AlReem Carpentry Sync</strong></div>
+   <div class="stat"><span>مجموعة الاشتراكات</span><strong>androidSubscriptions</strong></div>
+   <div class="stat"><span>حساب المدير</span><strong id="adminUidShort">—</strong></div>
+  </div>
+  <div class="panel">
+   <h3 class="section-title">البحث عن حساب</h3><p class="small">أدخل UID كما يظهر في Firebase Authentication. لا يتم عرض جميع مستخدمي Authentication تلقائياً لأن Firebase لا يتيح ذلك من صفحة ويب عامة دون خادم إداري.</p>
+   <label for="targetUid">UID المستخدم</label>
+   <input id="targetUid" type="text" placeholder="الصق UID هنا" autocomplete="off" spellcheck="false">
+   <div class="actions"><button class="primary" id="lookupBtn">فحص الاشتراك</button></div>
+   <div id="lookupError" class="error"></div>
+   <div id="accountResult" hidden>
+    <hr>
+    <div class="grid">
+     <div><div class="small">UID المحدد</div><div id="shownUid" style="font-size:12px;overflow-wrap:anywhere;font-weight:bold"></div></div>
+     <div><div class="small">حالة الاشتراك</div><div style="margin-top:7px"><span id="statusBadge" class="status">غير مفحوص</span></div></div>
+     <div><div class="small">نوع الاشتراك</div><strong id="planText">—</strong></div>
+     <div><div class="small">تاريخ الانتهاء</div><strong id="expiryText">—</strong></div>
+    </div>
+   </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+   <h3 class="section-title">تفعيل أو تمديد الاشتراك</h3><p class="small">سيتم إنشاء أو تحديث مستند المستخدم داخل androidSubscriptions فقط. لن يتم تعديل androidSubscriptionLedgers أو بيانات الحسابات.</p>
+   <div class="grid">
+    <div><label for="duration">مدة الاشتراك</label><select id="duration"><option value="365">سنة واحدة (365 يوماً)</option><option value="30">شهر واحد (30 يوماً)</option><option value="90">3 أشهر (90 يوماً)</option><option value="180">6 أشهر (180 يوماً)</option><option value="custom">تاريخ مخصص</option></select></div>
+    <div id="customDateWrap" hidden><label for="customDate">تاريخ الانتهاء</label><input id="customDate" type="date"></div>
+   </div>
+   <div class="actions">
+    <button class="primary" id="activateBtn">تفعيل / تمديد الاشتراك</button>
+    <button class="danger" id="disableBtn">إيقاف الاشتراك</button>
+   </div>
+   <div id="actionError" class="error"></div><div id="actionSuccess" class="success"></div>
+  </div>
+  <div class="info">مهم: هذه اللوحة لا تعرض كلمات المرور ولا تغيّرها. صلاحيات التفعيل محمية أيضاً بقواعد Firestore المرتبطة بمعرّف المدير.</div>
+ </section>
+ <footer>AlReem Admin · واجهة متوافقة مع الهاتف والكمبيوتر</footer>
+</main>
+<script type="module">
+import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js';
+import {getAuth,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,Timestamp} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js';
+
+const firebaseConfig={
+ apiKey:'AIzaSyAV9fbDoZABmkFo1g4yo8aTTlHpzCs1KTk',
+ authDomain:'alreem-carpentry-sync.firebaseapp.com',
+ projectId:'alreem-carpentry-sync',
+ appId:'1:411085584112:web:e086084b0c31b58bb3b435'
+};
+const ADMIN_UID='DPiMPnUqoieZNBi3ef4OWc6pxlv2';
+const app=getApps()[0]||initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let currentTarget=null;
+const show=(id,msg)=>{const el=$(id);el.textContent=msg;el.style.display='block'};
+const hide=id=>{$(id).style.display='none';$(id).textContent=''};
+const fmt=value=>value?.toDate?value.toDate().toLocaleString('ar-PS',{dateStyle:'medium',timeStyle:'short'}):'—';
+const subscriptionRef=uid=>doc(db,'androidSubscriptions',uid);
+
+$('duration').addEventListener('change',()=>{$('customDateWrap').hidden=$('duration').value!=='custom'});
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();hide('loginError');$('loginBtn').disabled=true;
+ try{await setPersistence(auth,browserLocalPersistence);await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}
+ catch(err){show('loginError',friendly(err))}
+ finally{$('loginBtn').disabled=false}
+});
+onAuthStateChanged(auth,user=>{
+ if(!user){$('loginPanel').hidden=false;$('adminPanel').hidden=true;$('headerUser').textContent='';return}
+ if(user.uid!==ADMIN_UID){void signOut(auth);show('loginError','هذا الحساب غير مخوّل لإدارة الاشتراكات.');return}
+ $('loginPanel').hidden=true;$('adminPanel').hidden=false;$('headerUser').textContent=user.email||'مدير النظام';$('adminUidShort').textContent=user.uid.slice(0,10)+'…';
+});
+$('logoutBtn').addEventListener('click',()=>signOut(auth));
+$('lookupBtn').addEventListener('click',lookup);
+$('targetUid').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup()}});
+async function lookup(){
+ hide('lookupError');hide('actionError');hide('actionSuccess');
+ const uid=$('targetUid').value.trim();
+ if(!uid){show('lookupError','أدخل UID المستخدم أولاً.');return}
+ $('lookupBtn').disabled=true;
+ try{
+  const snap=await getDoc(subscriptionRef(uid));currentTarget=uid;
+  $('shownUid').textContent=uid;$('accountResult').hidden=false;
+  if(!snap.exists()){
+   $('statusBadge').textContent='لا يوجد اشتراك';$('statusBadge').className='status off';$('planText').textContent='—';$('expiryText').textContent='—';
+  }else{
+   const data=snap.data(),expires=data.expiresAt;
+   const valid=data.enabled===true&&expires?.toMillis&&expires.toMillis()>Date.now();
+   $('statusBadge').textContent=valid?'فعال':(data.enabled===true?'منتهي':'موقوف');$('statusBadge').className='status '+(valid?'active':(data.enabled===true?'expired':'off'));
+   $('planText').textContent=({annual:'سنوي',custom:'مخصص',trial:'تجريبي'})[data.plan]||data.plan||'غير محدد';$('expiryText').textContent=fmt(expires);
+  }
+ }catch(err){currentTarget=null;show('lookupError',friendly(err))}
+ finally{$('lookupBtn').disabled=false}
+}
+$('activateBtn').addEventListener('click',async()=>{
+ hide('actionError');hide('actionSuccess');
+ if(!currentTarget){show('actionError','افحص UID المستخدم أولاً.');return}
+ let expiry;
+ if($('duration').value==='custom'){
+  const value=$('customDate').value;if(!value){show('actionError','اختر تاريخ الانتهاء.');return}
+  expiry=new Date(value+'T23:59:59');if(expiry.getTime()<=Date.now()){show('actionError','تاريخ الانتهاء يجب أن يكون في المستقبل.');return}
+ }else{
+  const days=Number($('duration').value);
+  const snap=await getDoc(subscriptionRef(currentTarget));
+  const existing=snap.exists()?snap.data().expiresAt?.toDate?.():null;
+  const base=existing&&existing.getTime()>Date.now()?existing:new Date();
+  expiry=new Date(base.getTime()+days*86400000);
+ }
+ $('activateBtn').disabled=true;
+ try{
+  await setDoc(subscriptionRef(currentTarget),{enabled:true,expiresAt:Timestamp.fromDate(expiry),plan:$('duration').value==='365'?'annual':'custom'},{merge:true});
+  show('actionSuccess','تم حفظ الاشتراك بنجاح. تاريخ الانتهاء: '+fmt(Timestamp.fromDate(expiry)));
+  await lookup();
+ }catch(err){show('actionError',friendly(err))}
+ finally{$('activateBtn').disabled=false}
+});
+$('disableBtn').addEventListener('click',async()=>{
+ hide('actionError');hide('actionSuccess');
+ if(!currentTarget){show('actionError','افحص UID المستخدم أولاً.');return}
+ if(!confirm('هل تريد إيقاف اشتراك هذا المستخدم؟ لن تُحذف بيانات حساباته.'))return;
+ $('disableBtn').disabled=true;
+ try{
+  const ref=subscriptionRef(currentTarget),snap=await getDoc(ref);
+  if(!snap.exists()){show('actionError','لا يوجد مستند اشتراك لإيقافه.');return}
+  await setDoc(ref,{enabled:false},{merge:true});
+  show('actionSuccess','تم إيقاف الاشتراك. بيانات الحسابات لم تتغير.');
+  await lookup();
+ }catch(err){show('actionError',friendly(err))}
+ finally{$('disableBtn').disabled=false}
+});
+function friendly(err){
+ if(err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'||err.code==='auth/user-not-found')return 'بيانات الدخول غير صحيحة.';
+ if(err.code==='auth/unauthorized-domain')return 'يجب إضافة نطاق GitHub Pages إلى Authorized domains في Firebase Authentication.';
+ if(err.code==='permission-denied')return 'رفضت Firestore العملية. تأكد من نشر قواعد المدير الجديدة ومن استخدام UID المدير الصحيح.';
+ if(err.code==='auth/too-many-requests')return 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
+ return err.message||'حدث خطأ غير متوقع.';
+}
+</script>
+</body>
+</html>
