@@ -25,7 +25,6 @@ function isAdmin() {
 ```javascript
 match /androidSubscriptions/{uid} {
   allow get: if isOwner(uid) || isAdmin();
-  allow list: if isAdmin();
   allow create, update: if isAdmin()
     && request.resource.data.enabled is bool
     && request.resource.data.expiresAt is timestamp
