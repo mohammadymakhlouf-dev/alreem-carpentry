@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // AlReem administrator. Keep this UID identical to the verified
+    // administrator account in Firebase Authentication.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'DPiMPnUqoieZNBi3ef4OWc6pxlv2';
+    }
+
+    function validLedger() {
+      return request.resource.data.keys().hasOnly(['revision', 'payload'])
+        && request.resource.data.revision is int
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 950000;
+    }
+
+    function activeSubscription(uid) {
+      let subscription = /databases/$(database)/documents/androidSubscriptions/$(uid);
+      let trial = /databases/$(database)/documents/androidTrials/$(uid);
+      return isOwner(uid) && (exists(subscription)
+        ? get(subscription).data.enabled == true
+          && get(subscription).data.expiresAt is timestamp
+          && request.time < get(subscription).data.expiresAt
+        : exists(trial) && get(trial).data.startedAt is timestamp
+          && request.time < get(trial).data.startedAt + duration.value(7, 'd'));
+    }
+
+    match /testLedgers/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && validLedger()
+        && request.resource.data.revision == 1;
+      allow update: if isOwner(uid) && validLedger()
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+
+    match /androidTrials/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && !exists(/databases/$(database)/documents/androidSubscriptions/$(uid))
+        && request.resource.data.keys().hasOnly(['startedAt'])
+        && request.resource.data.startedAt == request.time;
+    }
+
+    match /androidSubscriptions/{uid} {
+      // A user can read their own subscription; the admin can inspect any UID.
+      allow get: if isOwner(uid) || isAdmin();
+
+      // Only the administrator may create or change subscription status.
+      allow create, update: if isAdmin()
+        && request.resource.data.enabled is bool
+        && (!request.resource.data.enabled
+          || request.resource.data.expiresAt is timestamp);
+    }
+
+    match /androidSubscriptionLedgers/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if activeSubscription(uid) && validLedger()
+        && request.resource.data.revision == 1;
+      allow update: if activeSubscription(uid) && validLedger()
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}
