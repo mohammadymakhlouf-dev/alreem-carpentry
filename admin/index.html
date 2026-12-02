@@ -174,7 +174,11 @@ $('activateBtn').addEventListener('click',async()=>{
  }
  $('activateBtn').disabled=true;
  try{
-  await setDoc(subscriptionRef(currentTarget),{enabled:true,expiresAt:Timestamp.fromDate(expiry),plan:$('duration').value==='365'?'annual':'custom'},{merge:true});
+  const existingSnap=await getDoc(subscriptionRef(currentTarget));
+  const existingData=existingSnap.exists()?existingSnap.data():{};
+  const activatedAt=existingData.activatedAt?.toDate?.()||new Date();
+  const durationDays=Math.max(1,Math.ceil((expiry.getTime()-activatedAt.getTime())/86400000));
+  await setDoc(subscriptionRef(currentTarget),{enabled:true,activatedAt:Timestamp.fromDate(activatedAt),durationDays,expiresAt:Timestamp.fromDate(expiry),plan:$('duration').value==='365'?'annual':'custom'},{merge:true});
   show('actionSuccess','تم حفظ الاشتراك بنجاح. تاريخ الانتهاء: '+fmt(Timestamp.fromDate(expiry)));
   await lookup();
  }catch(err){show('actionError',friendly(err))}
@@ -219,7 +223,7 @@ function renderSubscriptions(){
  $('subscriptionRows').innerHTML=rows.map(({uid,data})=>{
   const exp=data.expiresAt?.toDate?.()||null,valid=data.enabled===true&&exp&&exp.getTime()>now;
   const start=data.activatedAt?.toDate?.()||data.createdAt?.toDate?.()||data.startedAt?.toDate?.()||null;
-  const duration=start&&exp?Math.max(0,Math.ceil((exp-start)/86400000))+' يوم':'غير مسجلة';
+  const duration=Number.isFinite(Number(data.durationDays))?Number(data.durationDays)+' يوم':(start&&exp?Math.max(0,Math.ceil((exp-start)/86400000))+' يوم':'غير مسجلة');
   const remaining=exp?(exp.getTime()>now?Math.ceil((exp-now)/86400000)+' يوم':'منتهي'):'—';
   const status=valid?'فعّال':(data.enabled===true?'منتهي':'موقوف');
   const plan=({annual:'سنوي',custom:'مخصص',trial:'تجريبي'})[data.plan]||data.plan||'غير محدد';
