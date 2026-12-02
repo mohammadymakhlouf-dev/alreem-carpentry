@@ -1,37 +1,31 @@
 # AlReem Admin
 
-لوحة ويب مستقلة لإدارة اشتراكات مشروع Firebase الحالي `alreem-carpentry-sync`.
+لوحة ويب مستقلة لإدارة الاشتراكات لمشروع Firebase الحالي `alreem-carpentry-sync`.
 
-## النشر
-توضع الصفحة في `admin/index.html` داخل مستودع `mohammadymakhlouf-dev/alreem-carpentry`، وتُفتح بعد تفعيل GitHub Pages على:
+## ملفات المشروع
+- `admin/index.html`: واجهة إدارة الاشتراكات.
+- `firestore.rules`: نسخة قواعد Firestore المعدلة مع صلاحيات المدير.
+
+## نشر اللوحة
+بعد تفعيل GitHub Pages من إعدادات المستودع، اختر الفرع `main` والمجلد `/(root)`.
+الرابط:
 `https://mohammadymakhlouf-dev.github.io/alreem-carpentry/admin/`
 
-## قبل الاستخدام
-1. في Firebase Authentication > Settings > Authorized domains أضف `mohammadymakhlouf-dev.github.io`.
-2. أضف قواعد Firestore الموضحة أدناه مع الإبقاء على قواعد السجلات الحالية كما هي.
-3. سجّل الدخول بحساب المدير ذي UID المعرّف داخل الصفحة.
-4. أدخل UID العميل يدوياً؛ لا يمكن للواجهة الثابتة تعداد مستخدمي Firebase Authentication من دون خادم إداري.
+## إعداد Firebase المطلوب
+1. Firebase Console > Authentication > Settings > Authorized domains: أضف `mohammadymakhlouf-dev.github.io`.
+2. Firebase Console > Firestore Database > Rules: انسخ محتوى الملف `firestore.rules` بالكامل ثم اضغط Publish.
+3. تأكد أن UID المدير في Authentication يطابق القيمة الموجودة في الدالة `isAdmin()` داخل القواعد والصفحة.
+4. سجّل الدخول بحساب المدير، ثم أدخل UID العميل يدوياً.
 
-## إضافة صلاحيات المدير إلى القواعد الحالية
-أضف الدالة التالية داخل service block:
-```javascript
-function isAdmin() {
-  return request.auth != null
-    && request.auth.uid == 'DPiMPnUqoieZNBi3ef4OWc6pxlv2';
-}
-```
+## ما الذي تسمح به القواعد؟
+- المستخدم يقرأ مستند اشتراكه هو فقط.
+- المدير يقرأ مستند اشتراك أي UID ويُنشئه أو يعدّله.
+- المدير لا يحصل على صلاحية قراءة أو تعديل دفاتر الحسابات.
+- شروط `testLedgers` و`androidTrials` و`androidSubscriptionLedgers` محفوظة كما كانت في القواعد التي زوّد بها صاحب المشروع.
 
-واستبدل فقط match الخاص بـ androidSubscriptions بالمقطع التالي:
-```javascript
-match /androidSubscriptions/{uid} {
-  allow get: if isOwner(uid) || isAdmin();
-  allow create, update: if isAdmin()
-    && request.resource.data.enabled is bool
-    && (!request.resource.data.enabled
-      || request.resource.data.expiresAt is timestamp);
-}
-```
-لا تغيّر قواعد `androidSubscriptionLedgers` أو `androidTrials` أو `testLedgers`. لا تفتح القراءة أو الكتابة للجميع.
-
-## تنبيه أمني
-Firebase Web API key الظاهر في إعدادات الويب هو معرّف مشروع عام وليس مفتاح Service Account. لا تضع كلمات مرور أو مفاتيح Service Account أو مفاتيح خاصة في هذا المستودع. صلاحيات المدير الحقيقية تُفرض بقواعد Firestore باستخدام UID ثابت، وليس بفحص الواجهة وحده.
+## ملاحظات مهمة
+- إضافة الملفات إلى GitHub لا تنشر قواعد Firestore تلقائياً؛ يجب نشرها من Firebase Console أو عبر Firebase CLI.
+- إضافة نطاق GitHub Pages إلى Authorized domains خطوة مستقلة.
+- الصفحة الثابتة لا تستطيع تعداد مستخدمي Firebase Authentication دون خادم إداري؛ لذلك البحث يتم بواسطة UID.
+- لا تضع كلمات مرور أو مفاتيح Service Account في المستودع.
+- الملف الرئيسي `index.html` في جذر هذا المستودع حالياً نسخة تعتمد على `localStorage` ولا تتصل بـ Firebase. لا تعتبرها نسخة المزامنة بين الأجهزة.
