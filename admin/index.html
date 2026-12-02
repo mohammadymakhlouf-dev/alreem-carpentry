@@ -79,6 +79,21 @@ footer{text-align:center;color:#89968c;font-size:11px;margin-top:25px}
    </div>
    <div id="actionError" class="error"></div><div id="actionSuccess" class="success"></div>
   </div>
+  <div class="panel" style="margin-top:18px">
+   <div class="toolbar" style="margin-bottom:10px"><div><h3 class="section-title">الحسابات المفعّلة ومدد الاشتراك</h3><p class="small">قائمة من مستندات androidSubscriptions في Firestore. تعرض المعرّف، نوع الاشتراك، تاريخ الانتهاء والمدة المتبقية.</p></div><button class="primary" id="refreshSubscriptions">تحديث القائمة</button></div>
+   <input id="subscriptionSearch" type="search" placeholder="بحث باستخدام UID أو نوع الاشتراك" autocomplete="off">
+   <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+    <div class="stat"><span>إجمالي الاشتراكات المسجلة</span><strong id="subscriptionTotal">—</strong></div>
+    <div class="stat"><span>اشتراكات فعّالة حالياً</span><strong id="subscriptionActive">—</strong></div>
+   </div>
+   <div id="subscriptionListMessage" class="small">اضغط «تحديث القائمة» لعرض الحسابات.</div>
+   <div style="overflow-x:auto;margin-top:12px">
+    <table style="width:100%;border-collapse:collapse;min-width:680px;font-size:13px">
+     <thead><tr style="background:#f3f7f3;text-align:right"><th style="padding:12px">UID المستخدم</th><th style="padding:12px">النوع</th><th style="padding:12px">الحالة</th><th style="padding:12px">مدة الاشتراك</th><th style="padding:12px">تاريخ الانتهاء</th><th style="padding:12px">المتبقي</th><th style="padding:12px">إجراء</th></tr></thead>
+     <tbody id="subscriptionRows"><tr><td colspan="7" style="padding:16px;text-align:center;color:#718078">لم يتم تحميل القائمة بعد.</td></tr></tbody>
+    </table>
+   </div>
+  </div>
   <div class="info">مهم: هذه اللوحة لا تعرض كلمات المرور ولا تغيّرها. صلاحيات التفعيل محمية أيضاً بقواعد Firestore المرتبطة بمعرّف المدير.</div>
  </section>
  <footer>AlReem Admin · واجهة متوافقة مع الهاتف والكمبيوتر</footer>
@@ -86,7 +101,7 @@ footer{text-align:center;color:#89968c;font-size:11px;margin-top:25px}
 <script type="module">
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js';
 import {getAuth,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,Timestamp} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js';
+import {getFirestore,doc,getDoc,getDocs,collection,setDoc,Timestamp} from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js';
 
 const firebaseConfig={
  apiKey:'AIzaSyAV9fbDoZABmkFo1g4yo8aTTlHpzCs1KTk',
@@ -99,7 +114,7 @@ const app=getApps()[0]||initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const $=id=>document.getElementById(id);
-let currentTarget=null;
+let currentTarget=null;\nlet allSubscriptions=[];
 const show=(id,msg)=>{const el=$(id);el.textContent=msg;el.style.display='block'};
 const hide=id=>{$(id).style.display='none';$(id).textContent=''};
 const fmt=value=>value?.toDate?value.toDate().toLocaleString('ar-PS',{dateStyle:'medium',timeStyle:'short'}):'—';
@@ -115,9 +130,9 @@ $('loginForm').addEventListener('submit',async e=>{
 onAuthStateChanged(auth,user=>{
  if(!user){$('loginPanel').hidden=false;$('adminPanel').hidden=true;$('headerUser').textContent='';return}
  if(user.uid!==ADMIN_UID){void signOut(auth);show('loginError','هذا الحساب غير مخوّل لإدارة الاشتراكات.');return}
- $('loginPanel').hidden=true;$('adminPanel').hidden=false;$('headerUser').textContent=user.email||'مدير النظام';$('adminUidShort').textContent=user.uid.slice(0,10)+'…';
+ $('loginPanel').hidden=true;$('adminPanel').hidden=false;$('headerUser').textContent=user.email||'مدير النظام';$('adminUidShort').textContent=user.uid.slice(0,10)+'…';\n void loadSubscriptions();
 });
-$('logoutBtn').addEventListener('click',()=>signOut(auth));
+$('logoutBtn').addEventListener('click',()=>signOut(auth));\n$('refreshSubscriptions').addEventListener('click',loadSubscriptions);\n$('subscriptionSearch').addEventListener('input',renderSubscriptions);
 $('lookupBtn').addEventListener('click',lookup);
 $('targetUid').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup()}});
 async function lookup(){
@@ -175,7 +190,43 @@ $('disableBtn').addEventListener('click',async()=>{
  }catch(err){show('actionError',friendly(err))}
  finally{$('disableBtn').disabled=false}
 });
-function friendly(err){
+
+async function loadSubscriptions(){
+ const btn=$('refreshSubscriptions');btn.disabled=true;
+ $('subscriptionListMessage').textContent='جارٍ تحميل الاشتراكات من Firebase…';
+ try{
+  const snap=await getDocs(collection(db,'androidSubscriptions'));
+  allSubscriptions=snap.docs.map(d=>({uid:d.id,data:d.data()}));
+  renderSubscriptions();
+ }catch(err){
+  $('subscriptionListMessage').textContent=friendly(err);
+  $('subscriptionRows').innerHTML='<tr><td colspan="7" style="padding:16px;text-align:center;color:#a64236">تعذر تحميل القائمة. تحقق من نشر قواعد Firestore.</td></tr>';
+ }finally{btn.disabled=false}
+}
+function renderSubscriptions(){
+ const q=$('subscriptionSearch').value.trim().toLowerCase();
+ const rows=allSubscriptions.filter(x=>!q||x.uid.toLowerCase().includes(q)||String(x.data.plan||'').toLowerCase().includes(q));
+ const now=Date.now();
+ const activeCount=allSubscriptions.filter(x=>x.data.enabled===true&&x.data.expiresAt?.toMillis?.()>now).length;
+ $('subscriptionTotal').textContent=String(allSubscriptions.length);
+ $('subscriptionActive').textContent=String(activeCount);
+ $('subscriptionListMessage').textContent='عدد النتائج: '+rows.length+' · آخر تحديث: '+new Date().toLocaleTimeString('ar-PS');
+ if(!rows.length){$('subscriptionRows').innerHTML='<tr><td colspan="7" style="padding:16px;text-align:center;color:#718078">لا توجد اشتراكات مطابقة.</td></tr>';return}
+ $('subscriptionRows').innerHTML=rows.map(({uid,data})=>{
+  const exp=data.expiresAt?.toDate?.()||null,valid=data.enabled===true&&exp&&exp.getTime()>now;
+  const start=data.activatedAt?.toDate?.()||data.createdAt?.toDate?.()||data.startedAt?.toDate?.()||null;
+  const duration=start&&exp?Math.max(0,Math.ceil((exp-start)/86400000))+' يوم':'غير مسجلة';
+  const remaining=exp?(exp.getTime()>now?Math.ceil((exp-now)/86400000)+' يوم':'منتهي'):'—';
+  const status=valid?'فعّال':(data.enabled===true?'منتهي':'موقوف');
+  const plan=({annual:'سنوي',custom:'مخصص',trial:'تجريبي'})[data.plan]||data.plan||'غير محدد';
+  const safeUid=uid.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return '<tr style="border-top:1px solid #e1e9e2"><td style="padding:12px;direction:ltr;text-align:right;overflow-wrap:anywhere;max-width:180px">'+safeUid+'</td><td style="padding:12px">'+plan+'</td><td style="padding:12px"><span class="status '+(valid?'active':(data.enabled===true?'expired':'off'))+'">'+status+'</span></td><td style="padding:12px">'+duration+'</td><td style="padding:12px">'+(exp?exp.toLocaleDateString('ar-PS'):'—')+'</td><td style="padding:12px">'+remaining+'</td><td style="padding:12px"><button data-uid="'+safeUid+'" class="chooseSubscription">عرض / إدارة</button></td></tr>';
+ }).join('');
+ document.querySelectorAll('.chooseSubscription').forEach(btn=>btn.addEventListener('click',()=>{
+  $('targetUid').value=btn.dataset.uid;lookup();window.scrollTo({top:0,behavior:'smooth'});
+ }));
+}
+\nfunction friendly(err){
  if(err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'||err.code==='auth/user-not-found')return 'بيانات الدخول غير صحيحة.';
  if(err.code==='auth/unauthorized-domain')return 'يجب إضافة نطاق GitHub Pages إلى Authorized domains في Firebase Authentication.';
  if(err.code==='permission-denied')return 'رفضت Firestore العملية. تأكد من نشر قواعد المدير الجديدة ومن استخدام UID المدير الصحيح.';
