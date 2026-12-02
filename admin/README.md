@@ -27,8 +27,8 @@ match /androidSubscriptions/{uid} {
   allow get: if isOwner(uid) || isAdmin();
   allow create, update: if isAdmin()
     && request.resource.data.enabled is bool
-    && request.resource.data.expiresAt is timestamp
-    && request.resource.data.keys().hasAll(['enabled', 'expiresAt']);
+    && (!request.resource.data.enabled
+      || request.resource.data.expiresAt is timestamp);
 }
 ```
 لا تغيّر قواعد `androidSubscriptionLedgers` أو `androidTrials` أو `testLedgers`. لا تفتح القراءة أو الكتابة للجميع.
